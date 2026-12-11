@@ -1,0 +1,16 @@
+# 生产外置配置：只读挂载到容器 /app/config（docker-compose 已配置）
+# 启动参数 --spring.config.additional-location=file:/app/config/ 加载本文件，同名属性覆盖 jar 内默认值
+# 敏感项（LLM/天气/高德 Key、数据库密码）不写在这里，一律由 deploy/.env 注入环境变量
+spring:
+  profiles:
+    active: prod
+
+server:
+  port: 8080
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://your-domain.com}
+
+logging:
+  level:
+    root: info

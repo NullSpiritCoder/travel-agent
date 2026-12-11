@@ -1,0 +1,11 @@
+logging:
+  level:
+    com.demo.travel: DEBUG
+    # 调试：打印 Spring AI 完整请求/响应消息（含 tool_calls 与工具返回消息），生产勿开
+    org.springframework.ai: DEBUG
+
+# 和风天气 Key 也可直接配置在此（覆盖 application.yml，本地文件勿提交）；
+# 推荐使用环境变量 QWEATHER_KEY。示例：
+# weather:
+#   qweather:
+#     key: 你的QWEATHER_KEY

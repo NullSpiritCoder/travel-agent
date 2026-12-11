@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: travel-agent
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://192.168.1.109:5432/travel_agent}
+    username: ${DB_USERNAME:oms_owner}
+    password: ${DB_PASSWORD:oms_owner}
+    driver-class-name: org.postgresql.Driver
+  ai:
+    # LLM 调用失败重试：首次 + 1 次重试（Spring AI 默认 max-attempts=10 偏激进）
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 10s
+    openai:
+      # Key 不进配置文件：本地开发由 docs/local.env 注入，生产由 deploy/.env 注入；缺失时启动校验直接报错
+      api-key: ${LLM_API_KEY:}
+      base-url: ${LLM_BASE_URL:https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1}
+      chat:
+        options:
+          model: ${LLM_MODEL:qwen3.7-plus}
+          temperature: 0.3
+          # DashScope 兼容扩展开关：false 关闭思考模式提速；对比思考开启时改为 true 或设置 LLM_ENABLE_THINKING=true
+          extra-body:
+            enable_thinking: ${LLM_ENABLE_THINKING:true}
+    # MCP 客户端自动配置关闭：景点 MCP 由 AmapProvider 管理（启动就绪后异步预热，请求时兜底懒初始化）
+    mcp:
+      client:
+        enabled: false
+
+# 和风天气：QWEATHER_KEY 未配置时跳过启动缓存，天气服务降级
+weather:
+  qweather:
+    host: ${QWEATHER_HOST:https://nd7byknhh7.re.qweatherapi.com}
+    # Key 由环境变量注入（本地 docs/local.env / 生产 deploy/.env）；未配置时天气服务自动降级
+    key: ${QWEATHER_KEY:}
+    timeout-ms: 3000
+
+# 高德 MCP Server（Streamable HTTP）：地址与 key 分开配置（key 由代码拼到请求端点，放地址里会被 SDK 丢弃）；
+# 应用就绪后异步预热连接，日志即可确认连通性；AMAP_MCP_URL 可整体覆盖地址
+amap:
+  mcp-url: ${AMAP_MCP_URL:https://mcp.amap.com/mcp}
+  # Key 由环境变量注入（本地 docs/local.env / 生产 deploy/.env）；未配置时景点降级为北京骨架数据
+  key: ${AMAP_KEY:}
+  # 单次初始化/调用超时（毫秒）；正常配置下初始化仅 1–2 秒，8s 足够
+  timeout-ms: ${AMAP_TIMEOUT_MS:8000}
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+server:
+  port: 8080
+
+# 规划校验开关：false=流式生成不校验；true=JSON 结构化生成 + R1–R2 校验/兜底（R3 提示兜底，非流式内部模式）
+plan:
+  validation:
+    enabled: ${PLAN_VALIDATION_ENABLED:false}
+
+# 历史对话摘要：未压缩内容达到 5 对或 3500 字符时，请求前同步压缩为 ≤300 字摘要（“对”=一问一答）
+history:
+  summary:
+    trigger-pairs: ${HISTORY_SUMMARY_TRIGGER_PAIRS:5}
+    trigger-chars: ${HISTORY_SUMMARY_TRIGGER_CHARS:3500}
+    max-chars: ${HISTORY_SUMMARY_MAX_CHARS:300}
+
+# CORS：前端开发地址（逗号分隔）
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+# 日志：logback-spring.xml 负责输出（控制台人读 + 文件 ECS 结构化 JSON），
+# 级别由 application-{dev,prod}.yml 的 logging.level 控制（dev 打印 Spring AI 完整请求/响应）

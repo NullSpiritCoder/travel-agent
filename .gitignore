@@ -1,0 +1,29 @@
+# ---------- 密钥与环境变量（严禁提交） ----------
+docs/local.env
+deploy/.env
+*.env
+!.env.example
+
+# ---------- 依赖与构建产物 ----------
+frontend/node_modules/
+frontend/dist/
+backend/target/
+target/
+*.class
+
+# ---------- 日志 ----------
+logs/
+deploy/logs/
+*.log
+
+# ---------- IDE / 系统 ----------
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 其他 ----------
+frontend/.vite/
+npm-debug.log*
